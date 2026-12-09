@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#4A3324">
+<title>跨时空对话杯贴 · 模拟点单</title>
+<style>
+  :root{
+    --bg:#FAF6F0; --ink:#4A3324; --latte:#C9A883; --terra:#B5654A;
+    --cream:#FFFFFF; --line:rgba(74,51,36,.10); --soft:rgba(201,168,131,.14);
+    --shadow:0 6px 22px rgba(74,51,36,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","黑体",sans-serif;
+    background:#EDE3D6; color:var(--ink); display:flex; justify-content:center;
+  }
+  #app{
+    width:100%; max-width:430px; min-height:100vh; background:var(--bg);
+    position:relative; display:flex; flex-direction:column; overflow-x:hidden;
+    box-shadow:0 0 50px rgba(74,51,36,.18);
+  }
+  .scroll{flex:1; overflow-y:auto; padding-bottom:78px; -webkit-overflow-scrolling:touch}
+  .page{display:none; animation:fade .28s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* 顶部品牌栏 */
+  .topbar{
+    background:linear-gradient(135deg,#4A3324 0%,#6B4A33 100%);
+    color:#FAF6F0; padding:calc(env(safe-area-inset-top) + 20px) 22px 22px;
+    position:relative; overflow:hidden;
+  }
+  .topbar::after{
+    content:""; position:absolute; right:-30px; top:-30px; width:140px; height:140px;
+    border:1px solid rgba(201,168,131,.25); border-radius:50%;
+  }
+  .brand-row{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .brand-mark{
+    width:30px;height:30px;border-radius:9px;background:var(--terra);
+    display:flex;align-items:center;justify-content:center;font-size:17px;
+  }
+  .brand-name{font-family:"宋体",serif;font-size:21px;font-weight:bold;letter-spacing:1px}
+  .brand-slogan{font-size:12.5px;color:#C9A883;letter-spacing:.5px;line-height:1.6}
+  .topbar.sub{padding:calc(env(safe-area-inset-top) + 16px) 18px 16px;display:flex;align-items:center;gap:12px}
+  .back{
+    width:34px;height:34px;border-radius:50%;background:rgba(250,246,240,.14);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:19px;flex-shrink:0;
+  }
+  .topbar.sub .t-title{font-family:"宋体",serif;font-size:18px;font-weight:bold}
+
+  .pad{padding:20px 22px}
+  .sec-title{font-size:15px;font-weight:bold;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .sec-title::before{content:"";width:4px;height:15px;background:var(--terra);border-radius:2px}
+  .hint{font-size:12px;color:rgba(74,51,36,.55);line-height:1.6}
+
+  /* 点单页 */
+  .hero-line{
+    margin:18px 22px 4px;background:rgba(201,168,131,.14);border-radius:12px;
+    padding:13px 15px;display:flex;align-items:center;gap:10px;
+    border-left:3px solid var(--latte);
+  }
+  .hero-line .q{font-family:Georgia,serif;font-size:26px;color:var(--terra);font-weight:bold}
+  .hero-line p{font-size:12.5px;line-height:1.6;color:rgba(74,51,36,.8)}
+  .drink{
+    display:flex;align-items:center;gap:13px;background:var(--cream);border-radius:14px;
+    padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;
+    border:2px solid transparent;transition:.18s;
+  }
+  .drink.sel{border-color:var(--terra);background:#FFFBF6}
+  .drink .emoji{
+    width:48px;height:48px;border-radius:12px;background:var(--soft);
+    display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;
+  }
+  .drink .info{flex:1}
+  .drink .info h4{font-size:15px;font-weight:bold;margin-bottom:3px}
+  .drink .info p{font-size:11.5px;color:rgba(74,51,36,.55)}
+  .drink .price{font-family:Georgia,serif;font-size:17px;color:var(--terra);font-weight:bold}
+  .drink .check{
+    width:20px;height:20px;border-radius:50%;border:1.5px solid var(--latte);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;flex-shrink:0;
+  }
+  .drink.sel .check{background:var(--terra);border-color:var(--terra)}
+
+  .order-box{
+    background:var(--cream);border-radius:14px;padding:16px;box-shadow:var(--shadow);
+    margin-top:18px;
+  }
+  .switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .switch-row .st{font-size:14px;font-weight:bold}
+  .switch-row .sd{font-size:11.5px;color:rgba(74,51,36,.55);margin-top:3px}
+  .switch{
+    width:46px;height:26px;border-radius:13px;background:#D9CDBD;position:relative;
+    cursor:pointer;transition:.2s;flex-shrink:0;
+  }
+  .switch.on{background:var(--terra)}
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2);
+  }
+  .switch.on::after{left:23px}
+  .order-total{
+    display:flex;justify-content:space-between;align-items:baseline;
+    border-top:1px dashed var(--line);margin-top:15px;padding-top:13px;
+  }
+  .order-total .lbl{font-size:13px}
+  .order-total .num{font-family:Georgia,serif;font-size:24px;font-weight:bold;color:var(--terra)}
+
+  /* 按钮 */
+  .btn{
+    display:block;width:100%;border:none;border-radius:14px;padding:15px;
+    font-size:15.5px;font-weight:bold;cursor:pointer;font-family:inherit;
+    background:var(--terra);color:#fff;letter-spacing:.5px;transition:.18s;
+  }
+  .btn:active{transform:scale(.98);opacity:.9}
+  .btn.dark{background:var(--ink)}
+  .btn.ghost{background:transparent;border:1.5px solid var(--latte);color:var(--ink)}
+  .btn-row{display:flex;gap:10px;margin-top:12px}
+  .btn-row .btn{flex:1}
+
+  /* 写留言页 */
+  .order-strip{
+    background:var(--cream);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);
+    display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;
+  }
+  .order-strip .l{font-size:13px}
+  .order-strip .l b{font-size:14px}
+  .order-strip .r{font-family:Georgia,serif;color:var(--terra);font-size:18px;font-weight:bold}
+  .ta-wrap{position:relative}
+  textarea{
+    width:100%;min-height:120px;border:1.5px solid var(--line);border-radius:14px;
+    padding:14px;font-size:15px;line-height:1.7;font-family:inherit;color:var(--ink);
+    background:var(--cream);resize:none;outline:none;transition:.18s;
+  }
+  textarea:focus{border-color:var(--latte)}
+  .count{position:absolute;right:12px;bottom:10px;font-size:11px;color:rgba(74,51,36,.45)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .chip{
+    font-size:11.5px;padding:6px 10px;border-radius:20px;background:var(--soft);
+    color:var(--ink);cursor:pointer;border:1px solid transparent;
+  }
+  .chip:active{background:var(--latte);color:#fff}
+  .notice{
+    background:rgba(181,101,74,.08);border-radius:10px;padding:11px 13px;margin-top:16px;
+    font-size:11.5px;line-height:1.7;color:rgba(74,51,36,.75);
+  }
+  .notice b{color:var(--terra)}
+
+  /* 审核过渡 */
+  .overlay{
+    position:absolute;inset:0;background:rgba(74,51,36,.92);z-index:50;
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    color:#FAF6F0;text-align:center;padding:30px;
+  }
+  .overlay.show{display:flex;animation:fade .2s}
+  .spinner{
+    width:52px;height:52px;border:3px solid rgba(201,168,131,.3);
+    border-top-color:var(--terra);border-radius:50%;animation:spin .9s linear infinite;margin-bottom:22px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .overlay h3{font-family:"宋体",serif;font-size:21px;margin-bottom:10px}
+  .overlay p{font-size:13px;color:#C9A883;line-height:1.7}
+  .steps{display:flex;gap:8px;margin-top:24px}
+  .step{
+    font-size:11px;padding:6px 11px;border-radius:16px;
+    background:rgba(250,246,240,.1);color:rgba(250,246,240,.6);
+  }
+  .step.on{background:var(--terra);color:#fff}
+
+  /* 杯贴页 */
+  .ok-badge{
+    display:inline-flex;align-items:center;gap:6px;background:rgba(181,101,74,.12);
+    color:var(--terra);font-size:12px;font-weight:bold;padding:7px 12px;border-radius:20px;margin-bottom:16px;
+  }
+  .cup-preview{
+    background:linear-gradient(160deg,#5A3E2B 0%,#4A3324 100%);
+    border-radius:20px;padding:22px 20px;color:#FAF6F0;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;
+  }
+  .cup-preview::before{
+    content:"";position:absolute;right:-24px;bottom:-24px;width:130px;height:130px;
+    border:1px solid rgba(201,168,131,.2);border-radius:50%;
+  }
+  .cup-label{font-size:11px;color:#C9A883;letter-spacing:2px;margin-bottom:14px}
+  .cup-quote{
+    font-family:"宋体",serif;font-size:19px;line-height:1.7;margin-bottom:16px;
+    word-break:break-word;position:relative;z-index:1;
+  }
+  .cup-foot{display:flex;justify-content:space-between;align-items:flex-end;position:relative;z-index:1}
+  .cup-no{font-family:Georgia,serif;font-size:12px;color:#C9A883}
+  .qr{background:#fff;border-radius:8px;padding:6px;width:74px;height:74px;flex-shrink:0}
+  .qr svg{width:100%;height:100%;display:block}
+  .cup-hint{
+    text-align:center;font-size:12px;color:rgba(74,51,36,.6);line-height:1.7;margin:16px 0 20px;
+  }
+  .cup-hint b{color:var(--terra)}
+
+  /* 扫码动画 */
+  .scanbox{
+    width:210px;height:210px;border:2px solid var(--latte);border-radius:18px;
+    position:relative;overflow:hidden;margin-bottom:24px;
+  }
+  .scanbox::before,.scanbox::after{
+    content:"";position:absolute;width:26px;height:26px;border-color:var(--terra);border-style:solid;
+  }
+  .scanbox::before{left:8px;top:8px;border-width:3px 0 0 3px;border-radius:6px 0 0 0}
+  .scanbox::after{right:8px;bottom:8px;border-width:0 3px 3px 0;border-radius:0 0 6px 0}
+  .scanline{
+    position:absolute;left:10px;right:10px;height:2px;background:var(--terra);
+    box-shadow:0 0 12px var(--terra);animation:scan 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes scan{from{top:14px}to{top:190px}}
+
+  /* 查看留言页 */
+  .received-card{
+    background:var(--cream);border-radius:16px;padding:18px;box-shadow:var(--shadow);
+    border-top:4px solid var(--latte);margin-bottom:20px;
+  }
+  .received-card .who{font-size:11.5px;color:var(--terra);letter-spacing:1px;margin-bottom:12px}
+  .received-card .txt{
+    font-family:"宋体",serif;font-size:18px;line-height:1.8;word-break:break-word;
+  }
+  .received-card .from{
+    text-align:right;font-size:11px;color:rgba(74,51,36,.45);margin-top:14px;
+  }
+
+  /* 我的 */
+  .stat-row{display:flex;gap:10px;margin-bottom:18px}
+  .stat{
+    flex:1;background:var(--cream);border-radius:14px;padding:14px;box-shadow:var(--shadow);text-align:center;
+  }
+  .stat .n{font-family:Georgia,serif;font-size:28px;font-weight:bold;color:var(--terra)}
+  .stat .l{font-size:11.5px;color:rgba(74,51,36,.6);margin-top:2px}
+  .empty{
+    text-align:center;padding:46px 20px;color:rgba(74,51,36,.5);
+  }
+  .empty .ic{font-size:44px;margin-bottom:14px;opacity:.5}
+  .empty p{font-size:13px;line-height:1.7}
+  .msg-card{
+    background:var(--cream);border-radius:14px;padding:15px;box-shadow:var(--shadow);margin-bottom:11px;
+  }
+  .msg-card .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .msg-card .time{font-size:11px;color:rgba(74,51,36,.45)}
+  .msg-card .tag{font-size:10.5px;background:rgba(201,168,131,.2);padding:3px 8px;border-radius:10px}
+  .msg-card .text{font-size:14px;line-height:1.65;margin-bottom:11px}
+  .msg-card .replies{
+    border-top:1px dashed var(--line);padding-top:10px;
+  }
+  .msg-card .r-head{font-size:11.5px;color:var(--terra);font-weight:bold;margin-bottom:7px}
+  .reply-item{
+    background:var(--soft);border-radius:9px;padding:9px 11px;margin-bottom:6px;font-size:12.5px;line-height:1.6;
+  }
+  .reply-item .rt{font-size:10px;color:rgba(74,51,36,.45);display:block;margin-top:4px}
+
+  /* 底部Tab */
+  .tabbar{
+    position:absolute;bottom:0;left:0;right:0;height:66px;background:rgba(250,246,240,.97);
+    backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;z-index:30;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;cursor:pointer;color:rgba(74,51,36,.45);font-size:10.5px;
+  }
+  .tab .ti{font-size:20px;line-height:1}
+  .tab.on{color:var(--terra);font-weight:bold}
+
+  /* toast */
+  .toast{
+    position:absolute;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);
+    background:var(--ink);color:#FAF6F0;padding:10px 18px;border-radius:22px;font-size:12.5px;
+    z-index:60;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .demo-note{
+    font-size:10.5px;color:rgba(74,51,36,.4);text-align:center;margin-top:18px;line-height:1.6;
+  }
+  .reset{
+    font-size:11px;color:var(--terra);text-align:center;margin-top:14px;cursor:pointer;text-decoration:underline;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 审核 / 扫码 遮罩 -->
+  <div class="overlay" id="overlay">
+    <div class="spinner" id="ovSpinner"></div>
+    <div class="scanbox" id="ovScan" style="display:none"><div class="scanline"></div></div>
+    <h3 id="ovTitle">平台审核中</h3>
+    <p id="ovDesc">正在统一审核留言内容<br>请确保内容友善、自愿发布</p>
+    <div class="steps" id="ovSteps"></div>
+  </div>
+
+  <!-- ============ 1. 点单页 ============ -->
+  <section class="page active" id="p-order">
+    <div class="topbar">
+      <div class="brand-row"><div class="brand-mark">✉</div><div class="brand-name">跨时空对话杯贴</div></div>
+      <div class="brand-slogan">把陌生人的一句话，印在你的奶茶杯上</div>
+    </div>
+    <div class="scroll">
+        <div class="hero-line">
+          <div class="q">“</div>
+          <p>写下想说的话，它会印在陌生人的杯上<br>而你手里的这杯，也印着某个陌生人的真心话</p>
+        </div>
+
+      <div class="pad" style="padding-bottom:6px">
+        <div class="sec-title">选一杯今天的饮品</div>
+      </div>
+      <div class="pad" style="padding-top:0" id="drinkList"></div>
+
+      <div class="pad" style="padding-top:0">
+        <div class="order-box">
+          <div class="switch-row">
+            <div>
+              <div class="st">加一张「留言贴」</div>
+              <div class="sd">免费 · 可在杯贴上写下匿名留言</div>
+            </div>
+            <div class="switch on" id="stickerSw" onclick="toggleSticker()"></div>
+          </div>
+          <div class="order-total">
+            <span class="lbl">合计</span>
+            <span class="num" id="totalPrice">¥18</span>
+          </div>
+        </div>
+        <button class="btn" style="margin-top:16px" onclick="goCompose()">下一步 · 写留言</button>
+        <div class="demo-note">模拟点单演示 · 不涉及真实支付与下单</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 写留言页 ============ -->
+  <section class="page" id="p-compose">
+    <div class="topbar sub"><div class="back" onclick="go('p-order')">‹</div><div class="t-title">写留言</div></div>
+    <div class="scroll">
+      <div class="pad">
+        <div class="order-strip">
+          <div class="l">已选 <b id="composeDrink">生椰拿铁</b></div>
+          <div class="r" id="composePrice">¥18</div>
+        </div>
+
+        <div class="sec-title">想对陌生人说的话</div>
+        <div class="ta-wrap">
+          <textarea id="msgInput" maxlength="50" placeholder="写点什么吧，比如今天的小心情、想说的话…" oninput="countChar()"></textarea>
+          <span class="count" id="charCount">0 / 50</span>
+        </div>
+        <div class="chips" id="chips"></div>
+
+        <div class="switch-row" style="margin-top:20px">
+          <div>
+            <div class="st">允许他人回复</div>
+            <div class="sd">对方可在「我的」里匿名回复你</div>
+          </div>
+          <div class="switch on" id="replySw" onclick="toggleReply()"></div>
+        </div>
+
+        <div class="notice">
+          <b>匿名承诺：</b>留言仅以匿名形式展示，不关联你的身份。<br>
+          <b>平台审核：</b>所有留言由平台统一审核通过后才会打印。<br>
+          <b>自愿参与：</b>留言贴完全自愿，随时可取消。
+        </div>
+
+        <button class="btn dark" style="margin-top:20px" onclick="submitMessage()">提交并模拟支付</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 杯贴页 ============ -->
+  <section class="page" id="p-cup">
+    <div class="topbar sub"><div class="back" onclick="go('p-order')">‹</div><div class="t-title">你的杯贴已生成</div></div>
+    <div class="scroll">
+      <div class="pad">
+        <div class="ok-badge">✓ 审核通过 · 已随机分配</div>
+        <div class="cup-preview">
+          <div class="cup-label">跨 时 空 对 话 杯 贴</div>
+          <div class="cup-quote" id="cupQuote"></div>
+          <div class="cup-foot">
+            <div>
+              <div class="cup-no">NO. <span id="cupNo"></span></div>
+              <div class="cup-no" style="margin-top:4px">扫一扫 · 看看谁回复了你</div>
+            </div>
+            <div class="qr" id="cupQr"></div>
+          </div>
+        </div>
+        <div class="cup-hint">
+          这句话来自另一位陌生人 · 你写的那句已印在别人的杯上<br>
+          扫杯贴二维码即可查看并<b>匿名回复</b>对方
+        </div>
+        <button class="btn" onclick="simulateScan()">模拟扫码 · 看看别人收到了什么</button>
+        <div class="btn-row">
+          <button class="btn ghost" onclick="go('p-profile')">去「我的」看反馈</button>
+          <button class="btn ghost" onclick="resetDemo()">重新演示</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. 查看留言页 ============ -->
+  <section class="page" id="p-view">
+    <div class="topbar sub"><div class="back" onclick="go('p-cup')">‹</div><div class="t-title">扫到了一张杯贴</div></div>
+    <div class="scroll">
+      <div class="pad">
+        <div class="sec-title">这张杯贴上的话</div>
+        <div class="received-card">
+          <div class="who">✉ 来自陌生人的留言</div>
+          <div class="txt" id="viewText"></div>
+          <div class="from">—— 一位不愿透露姓名的朋友</div>
+        </div>
+
+        <div class="sec-title">写一句匿名回复给 TA</div>
+        <div class="ta-wrap">
+          <textarea id="replyInput" maxlength="50" placeholder="给TA一句温柔的回应…" style="min-height:88px" oninput="countReply()"></textarea>
+          <span class="count" id="replyCount">0 / 50</span>
+        </div>
+        <button class="btn" style="margin-top:14px" onclick="sendReply()">发送匿名回复</button>
+        <div class="demo-note">你的回复会出现在原作者的「我的」里 · 双方互相匿名 · 平台统一审核</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. 我的 ============ -->
+  <section class="page" id="p-profile">
+    <div class="topbar">
+      <div class="brand-row"><div class="brand-mark">✉</div><div class="brand-name">我的</div></div>
+      <div class="brand-slogan">你的留言与收到的回应</div>
+    </div>
+    <div class="scroll">
+      <div class="pad">
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="statMsg">0</div><div class="l">我写过的留言</div></div>
+          <div class="stat"><div class="n" id="statReply">0</div><div class="l">收到的回复</div></div>
+          <div class="stat"><div class="n" id="statSent">0</div><div class="l">我回复过别人</div></div>
+        </div>
+        <div class="sec-title">我写过的留言 · 收到的匿名回应</div>
+        <div id="msgList"></div>
+        <div class="sec-title" style="margin-top:22px">我匿名回复过的话</div>
+        <div id="sentList"></div>
+        <div class="reset" onclick="resetDemo()">清空演示数据，重新开始</div>
+        <div class="demo-note">数据仅保存在本机浏览器，用于演示</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 底部Tab -->
+  <div class="tabbar">
+    <div class="tab on" id="tab-order" onclick="go('p-order')"><div class="ti">🧋</div><div>点单</div></div>
+    <div class="tab" id="tab-profile" onclick="go('p-profile')"><div class="ti">👤</div><div>我的</div></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============ 数据 ============ */
+const DRINKS = [
+  {name:"生椰拿铁", desc:"椰香浓郁 · 今日推荐", price:18, emoji:"🥤"},
+  {name:"桂花乌龙奶茶", desc:"清甜回甘 · 少糖", price:16, emoji:"🧋"},
+  {name:"茉莉奶绿", desc:"清爽花香 · 三分糖", price:15, emoji:"🍵"},
+  {name:"厚乳布丁奶茶", desc:"香浓顺滑 · 加布丁", price:19, emoji:"🍮"}
+];
+const CHIPS = ["今天也要开心呀","陌生人你好","愿你被温柔以待","一切都会好起来的","给未来的自己"];
+const STRANGER_MSGS = [
+  "今天加班到很晚，但看到路边有只猫在等我，突然就不难过了。",
+  "希望看到这张杯贴的你，今天能被温柔对待。",
+  "有些话说不出口，就写在这里吧。陌生人，你好。",
+  "失恋第三天，我终于好好吃了一顿饭。会好的。",
+  "期末周靠咖啡续命，愿你也能熬过这段日子。",
+  "你比你以为的更棒，真的。",
+  "妈妈今天做的饭很好吃，想让更多人知道。",
+  "如果生活很累，那就慢一点，没关系的。"
+];
+const AUTO_REPLIES = [
+  "谢谢你，看到这句话真的被治愈了。",
+  "陌生人，你也要好好的呀。",
+  "好巧，我也正需要这句话。",
+  "愿你今天剩下的时间都闪闪发光。",
+  "收到！这让我的下午变好了。"
+];
+
+let selected = 0;
+let stickerOn = true;
+let replyOn = true;
+let currentStranger = "";
+let store = load();
+
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem('cupsticker_demo')) || {};
+    if(!Array.isArray(d.msgs)) d.msgs=[];
+    if(!Array.isArray(d.myReplies)) d.myReplies=[];
+    return d;
+  }catch(e){ return {msgs:[], myReplies:[]}; }
+}
+function save(){ localStorage.setItem('cupsticker_demo', JSON.stringify(store)); }
+function fmtTime(ts){
+  const d = new Date(ts), now = new Date();
+  const hm = String(d.getHours()).padStart(2,'0')+":"+String(d.getMinutes()).padStart(2,'0');
+  if(d.toDateString()===now.toDateString()) return "今天 "+hm;
+  return (d.getMonth()+1)+"月"+d.getDate()+"日 "+hm;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ============ 导航 ============ */
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const isProfile = id==='p-profile';
+  document.getElementById('tab-order').classList.toggle('on', !isProfile);
+  document.getElementById('tab-profile').classList.toggle('on', isProfile);
+  document.querySelector('.scroll').scrollTop = 0;
+  if(id==='p-profile') renderProfile();
+}
+function toast(t){
+  const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+/* ============ 点单页 ============ */
+function renderDrinks(){
+  document.getElementById('drinkList').innerHTML = DRINKS.map((d,i)=>`
+    <div class="drink ${i===selected?'sel':''}" onclick="selectDrink(${i})">
+      <div class="emoji">${d.emoji}</div>
+      <div class="info"><h4>${d.name}</h4><p>${d.desc}</p></div>
+      <div class="price">¥${d.price}</div>
+      <div class="check">${i===selected?'✓':''}</div>
+    </div>`).join('');
+  updateTotal();
+}
+function selectDrink(i){ selected=i; renderDrinks(); }
+function updateTotal(){
+  document.getElementById('totalPrice').textContent = '¥'+DRINKS[selected].price;
+  const d=DRINKS[selected];
+  document.getElementById('composeDrink').textContent=d.name;
+  document.getElementById('composePrice').textContent='¥'+d.price;
+}
+function toggleSticker(){
+  stickerOn=!stickerOn;
+  document.getElementById('stickerSw').classList.toggle('on',stickerOn);
+  document.getElementById('totalPrice').textContent = stickerOn ? '¥'+DRINKS[selected].price : '¥'+DRINKS[selected].price;
+  toast(stickerOn?'已添加留言贴':'已取消留言贴');
+}
+function toggleReply(){
+  replyOn=!replyOn;
+  document.getElementById('replySw').classList.toggle('on',replyOn);
+}
+
+/* ============ 写留言 ============ */
+function renderChips(){
+  document.getElementById('chips').innerHTML = CHIPS.map(c=>`<span class="chip" onclick="fillChip('${c}')">${c}</span>`).join('');
+}
+function fillChip(t){ document.getElementById('msgInput').value=t; countChar(); }
+function countChar(){
+  document.getElementById('charCount').textContent = document.getElementById('msgInput').value.length+' / 50';
+}
+function countReply(){
+  document.getElementById('replyCount').textContent = document.getElementById('replyInput').value.length+' / 50';
+}
+function goCompose(){
+  if(!stickerOn){ toast('请先添加一张留言贴'); return; }
+  go('p-compose');
+}
+function submitMessage(){
+  const text = document.getElementById('msgInput').value.trim();
+  if(!text){ toast('先写点什么吧'); return; }
+  showOverlay('review');
+  setTimeout(()=>{
+    const item = {
+      id: Date.now(), text, drink:DRINKS[selected].name,
+      allowReply: replyOn, time: Date.now(), replies:[]
+    };
+    store.msgs.unshift(item); save();
+    // 跨时空规则：你写的话会印在陌生人的杯子上；你手上这杯印着另一位陌生人的话
+    currentStranger = STRANGER_MSGS[Math.floor(Math.random()*STRANGER_MSGS.length)];
+    document.getElementById('cupQuote').textContent = '“'+currentStranger+'”';
+    document.getElementById('cupNo').textContent = String(item.id).slice(-6);
+    document.getElementById('cupQr').innerHTML = qrSVG(item.id);
+    hideOverlay(); go('p-cup');
+  }, 2000);
+}
+
+/* ============ 扫码 ============ */
+function simulateScan(){
+  showOverlay('scan');
+  setTimeout(()=>{
+    // 扫码读到的就是杯贴上那句话，不再是随机另抽一句
+    document.getElementById('viewText').textContent = currentStranger;
+    document.getElementById('replyInput').value=''; countReply();
+    hideOverlay(); go('p-view');
+  }, 1800);
+}
+function sendReply(){
+  const text = document.getElementById('replyInput').value.trim();
+  if(!text){ toast('写一句回复吧'); return; }
+  // 我匿名回复了杯贴上的那位陌生人，记入"我回复过别人"
+  store.myReplies.unshift({
+    toText: currentStranger, text, time:Date.now()
+  });
+  // 同时模拟：我写下的那句话（印在别人杯上）也收到一条匿名回应，让闭环可见
+  if(store.msgs.length){
+    store.msgs[0].replies.push({text: AUTO_REPLIES[Math.floor(Math.random()*AUTO_REPLIES.length)], time:Date.now()});
+  }
+  save();
+  hideOverlay();
+  toast('匿名回复已送达对方 ✓');
+  setTimeout(()=>go('p-profile'), 700);
+}
+
+/* ============ 我的 ============ */
+function renderProfile(){
+  const totalReplies = store.msgs.reduce((s,m)=>s+m.replies.length,0);
+  document.getElementById('statMsg').textContent = store.msgs.length;
+  document.getElementById('statReply').textContent = totalReplies;
+  document.getElementById('statSent').textContent = store.myReplies.length;
+
+  const list = document.getElementById('msgList');
+  if(!store.msgs.length){
+    list.innerHTML = `<div class="empty"><div class="ic">✉</div><p>还没有写过留言<br>去点单页写第一张杯贴吧</p></div>`;
+  }else{
+    list.innerHTML = store.msgs.map(m=>`
+      <div class="msg-card">
+        <div class="head"><span class="time">${fmtTime(m.time)} · ${esc(m.drink)}</span><span class="tag">✓ 已印在别人杯上</span></div>
+        <div class="text">“${esc(m.text)}”</div>
+        <div class="replies">
+          <div class="r-head">收到的匿名回复 · ${m.replies.length}</div>
+          ${m.replies.length ? m.replies.map(r=>`<div class="reply-item">${esc(r.text)}<span class="rt">${fmtTime(r.time)}</span></div>`).join('') :
+            '<div class="hint">还没有人回复，再等等看…</div>'}
+        </div>
+      </div>`).join('');
+  }
+
+  const sentList = document.getElementById('sentList');
+  if(!store.myReplies.length){
+    sentList.innerHTML = `<div class="empty" style="padding:26px 20px"><div class="ic" style="font-size:32px">✍</div><p>还没有回复过别人<br>扫一张杯贴，给陌生人一句回应吧</p></div>`;
+  }else{
+    sentList.innerHTML = store.myReplies.map(r=>`
+      <div class="msg-card">
+        <div class="head"><span class="time">${fmtTime(r.time)}</span><span class="tag">✓ 已匿名送达</span></div>
+        <div class="text" style="color:rgba(74,51,36,.6);font-size:12.5px">回复给：「${esc(r.toText)}」</div>
+        <div class="reply-item" style="margin-top:8px">“${esc(r.text)}”</div>
+      </div>`).join('');
+  }
+}
+
+/* ============ 遮罩 ============ */
+function showOverlay(type){
+  const ov=document.getElementById('overlay'), sp=document.getElementById('ovSpinner'), sc=document.getElementById('ovScan'),
+        steps=document.getElementById('ovSteps');
+  if(type==='review'){
+    sp.style.display='block'; sc.style.display='none';
+    document.getElementById('ovTitle').textContent='平台审核中';
+    document.getElementById('ovDesc').innerHTML='正在统一审核留言内容<br>确保所有留言友善、自愿发布';
+    steps.innerHTML='<span class="step on">提交</span><span class="step">审核</span><span class="step">打印</span>';
+    let i=1; ov._timer=setInterval(()=>{ if(steps.children[i]){steps.children[i].classList.add('on'); i++;} },650);
+  }else{
+    sp.style.display='none'; sc.style.display='block';
+    document.getElementById('ovTitle').textContent='正在扫码';
+    document.getElementById('ovDesc').innerHTML='校验二维码安全性<br>读取这张杯贴上的留言';
+    steps.innerHTML='<span class="step on">扫码</span><span class="step">安全校验</span><span class="step">读取</span>';
+    let i=1; ov._timer=setInterval(()=>{ if(steps.children[i]){steps.children[i].classList.add('on'); i++;} },600);
+  }
+  ov.classList.add('show');
+}
+function hideOverlay(){
+  const ov=document.getElementById('overlay'); ov.classList.remove('show'); clearInterval(ov._timer);
+}
+
+/* ============ 装饰性二维码 ============ */
+function qrSVG(seed){
+  const n=21, cell=4, size=n*cell;
+  let s=seed%2147483647;
+  const rnd=()=>{ s=(s*48271)%2147483647; return s/2147483647; };
+  const finder=(r,c)=>{
+    for(const [fr,fc] of [[0,0],[0,14],[14,0]]){
+      const dr=r-fr, dc=c-fc;
+      if(dr>=0&&dr<7&&dc>=0&&dc<7){
+        const ring=Math.max(Math.abs(dr-3),Math.abs(dc-3));
+        return ring===3||ring<=1;
+      }
+    }
+    return null;
+  };
+  let rects='';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    const f=finder(r,c);
+    const on = f!==null ? f : rnd()>0.52;
+    if(on) rects+=`<rect x="${c*cell}" y="${r*cell}" width="${cell}" height="${cell}" fill="#4A3324"/>`;
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+
+/* ============ 重置 ============ */
+function resetDemo(){
+  store={msgs:[], myReplies:[]}; save();
+  document.getElementById('msgInput').value=''; countChar();
+  toast('已清空，可以重新演示'); go('p-order');
+}
+
+/* ============ 初始化 ============ */
+renderDrinks();
+renderChips();
+countChar();
+</script>
+</body>
+</html>
